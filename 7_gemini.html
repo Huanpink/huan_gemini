@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Road Radar" />
+<meta name="theme-color" content="#090c12" />
+<title>Baccarat Road Radar v2.3 Mobile</title>
+<style>
+  /* ===== iOS DARK DESIGN TOKENS ===== */
+  :root {
+    --bg: #090c12;
+    --bg-elev: #0e131d;
+    --card: #121722;
+    --card-2: #182030;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+
+    --red: #ef4444;
+    --red-soft: rgba(239, 68, 68, 0.18);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.18);
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.18);
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, 0.18);
+    --cyan: #06b6d4;
+    --cyan-soft: rgba(6, 182, 212, 0.16);
+
+    --radius: 18px;
+    --radius-sm: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+    --dock-h: 66px;
+    --nav-h: 60px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: #04060a;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.38;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    touch-action: manipulation;
+  }
+
+  .tnum { font-variant-numeric: tabular-nums; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  /* Subtle iPhone framing on desktop, full-bleed on real phones */
+  .app-shell {
+    max-width: 460px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    background: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  @media (max-width: 480px) {
+    html, body { background: var(--bg); }
+    .app-shell { max-width: 100%; box-shadow: none; }
+  }
+
+  /* Animations */
+  @keyframes hotGlow {
+    0%, 100% {
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.55), 0 8px 28px rgba(239, 68, 68, 0.24);
+    }
+    50% {
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.7), 0 10px 34px rgba(245, 158, 11, 0.3);
+    }
+  }
+  @keyframes targetPulse {
+    0%, 100% { opacity: 0.95; transform: scale(0.92); }
+    50% { opacity: 0.45; transform: scale(1.04); }
+  }
+
+  /* ===== HEADER ===== */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    padding: calc(var(--safe-top) + 8px) 14px 8px;
+    background: rgba(9, 12, 18, 0.88);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  .shoe-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border-hi);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    max-width: 240px;
+  }
+  .shoe-pill .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shoe-pill .chev { color: var(--muted); font-size: 11px; }
+  .shoe-pill:active { transform: scale(0.97); }
+
+  .hdr-right { display: flex; align-items: center; gap: 7px; }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .ver-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    color: #fcd34d;
+  }
+
+  /* ===== SCROLLABLE MAIN ===== */
+  .main-scroll {
+    flex: 1;
+    padding: 10px 12px calc(var(--nav-h) + var(--safe-bot) + 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .main-scroll.with-dock {
+    padding-bottom: calc(var(--dock-h) + var(--nav-h) + var(--safe-bot) + 20px);
+  }
+
+  .tab-view { display: none; flex-direction: column; gap: 10px; }
+  .tab-view.active { display: flex; }
+
+  /* ===== CARDS ===== */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+  }
+
+  .inspect-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .inspect-banner button {
+    border: none;
+    background: var(--amber);
+    color: #111827;
+    font-weight: 800;
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* ===== HERO SUGGESTION CARD ===== */
+  .hero-card {
+    background: linear-gradient(160deg, #161d2c 0%, #101520 100%);
+    border: 1px solid var(--border-hi);
+    border-radius: 22px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hero-card.is-hot {
+    animation: hotGlow 1.9s infinite ease-in-out;
+  }
+
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero-kicker {
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.45px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .tier-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 1px solid var(--border-hi);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+  }
+  .tier-pill.A { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+  .tier-pill.B { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.55); color: #fde68a; }
+  .tier-pill.C { background: var(--cyan-soft); border-color: rgba(6, 182, 212, 0.5); color: #67e8f9; }
+  .tier-pill.WU { background: var(--blue-soft); border-color: rgba(59, 130, 246, 0.45); color: #bfdbfe; }
+  .tier-pill.LOCK { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; }
+  .tier-pill.T50 { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.35); color: #cbd5e1; }
+
+  .callout {
+    border-radius: 16px;
+    padding: 15px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+    background: #0b0f18;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .callout.sig-B {
+    background: linear-gradient(180deg, rgba(239, 68, 68, 0.32), rgba(185, 28, 28, 0.12));
+    border-color: rgba(239, 68, 68, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(239, 68, 68, 0.18);
+  }
+  .callout.sig-P {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.32), rgba(29, 78, 216, 0.12));
+    border-color: rgba(59, 130, 246, 0.72);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 24px rgba(59, 130, 246, 0.18);
+  }
+  .callout.sig-WU {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.14), #0b0f18);
+    border-color: rgba(96, 165, 250, 0.35);
+  }
+  .callout.sig-LOCK {
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), #0b0f18);
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  .callout.sig-T50 {
+    background: rgba(148, 163, 184, 0.08);
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+
+  .callout-main {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+  .callout.sig-B .callout-main { color: #fecaca; }
+  .callout.sig-P .callout-main { color: #bfdbfe; }
+  .callout.sig-WU .callout-main { color: #bfdbfe; font-size: 21px; }
+  .callout.sig-LOCK .callout-main { color: #fde68a; font-size: 21px; }
+  .callout.sig-T50 .callout-main { color: #cbd5e1; font-size: 21px; }
+
+  .callout-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    font-weight: 600;
+  }
+
+  /* Split probability bar */
+  .prob-wrap { display: flex; flex-direction: column; gap: 5px; }
+  .prob-labels {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 800;
+  }
+  .prob-labels .pb { color: #fca5a5; }
+  .prob-labels .pp { color: #93c5fd; }
+  .prob-labels .pm { color: #fde68a; font-size: 11.5px; font-weight: 700; }
+  .prob-track {
+    height: 9px;
+    border-radius: 999px;
+    background: #080b12;
+    overflow: hidden;
+    display: flex;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .prob-fill-b { background: linear-gradient(90deg, #dc2626, #ef4444); height: 100%; transition: width 0.2s ease; }
+  .prob-fill-p { background: linear-gradient(90deg, #3b82f6, #2563eb); height: 100%; transition: width 0.2s ease; }
+
+  .hero-reason {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hero-mini-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .mini-stat {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 7px 6px;
+    text-align: center;
+  }
+  .mini-stat .k { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .mini-stat .v { font-size: 12.5px; font-weight: 800; margin-top: 1px; }
+  .v-good { color: #34d399; }
+  .v-warn { color: #fbbf24; }
+  .v-bad { color: #fb7185; }
+
+  /* Tap-to-preview pills */
+  .preview-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pv-btn {
+    border-radius: 999px;
+    padding: 9px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed rgba(255, 255, 255, 0.2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .pv-btn:active { transform: scale(0.97); }
+  .pv-btn.b.active { background: var(--red-soft); border: 1px solid var(--red); color: #fecaca; }
+  .pv-btn.p.active { background: var(--blue-soft); border: 1px solid var(--blue); color: #bfdbfe; }
+
+  .pv-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: var(--amber-soft);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    font-size: 12px;
+    color: #fde68a;
+    font-weight: 700;
+  }
+  .pv-strip.show { display: flex; }
+
+  /* ===== 10-HAND TICK STRIP ===== */
+  .tick-strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .section-lbl {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+  }
+  .tick-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  .tick-chip {
+    background: #0b0f18;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px 1px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .tick-chip:active { transform: scale(0.94); }
+  .tick-chip.is-cur { border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+  .tick-chip.W { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.12); }
+  .tick-chip.L { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.12); }
+  .tick-chip.VW, .tick-chip.VL { border-color: rgba(245, 158, 11, 0.65); border-style: dashed; background: rgba(245, 158, 11, 0.08); }
+  .tick-chip.WU { border-color: rgba(96, 165, 250, 0.35); background: rgba(59, 130, 246, 0.08); }
+  .tick-chip .tn { font-size: 9px; color: var(--dim); font-family: var(--mono); }
+  .tick-chip .tm { font-size: 13px; font-weight: 900; line-height: 1; }
+  .tick-chip.W .tm { color: #34d399; }
+  .tick-chip.L .tm { color: #fb7185; }
+  .tick-chip.VW .tm, .tick-chip.VL .tm { color: #fbbf24; font-size: 11px; }
+  .tick-chip.WU .tm { color: #93c5fd; font-size: 9px; font-weight: 800; }
+  .tick-chip.T50 .tm, .tick-chip.S .tm, .tick-chip.TIE .tm { color: var(--dim); font-size: 11px; }
+
+  /* ===== ESSENTIAL ROAD CARD ===== */
+  .seg-ctrl {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: #0a0e16;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .seg-btn.active {
+    background: var(--card-2);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  .road-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    margin-top: 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: #080b12;
+  }
+  .road-grid {
+    display: grid;
+    grid-template-rows: repeat(6, var(--cell, 24px));
+    grid-auto-flow: column;
+    grid-auto-columns: var(--cell, 24px);
+    width: max-content;
+  }
+  .road-grid.sm { --cell: 16px; }
+  .rcell {
+    width: var(--cell, 24px);
+    height: var(--cell, 24px);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: grid;
+    place-items: center;
+    position: relative;
+  }
+  .br-ring {
+    width: calc(var(--cell, 24px) - 5px);
+    height: calc(var(--cell, 24px) - 5px);
+    border-radius: 50%;
+    border: 3px solid transparent;
+  }
+  .br-ring.B { border-color: var(--red); }
+  .br-ring.P { border-color: var(--blue); }
+  .tie-mark {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .tie-mark::before {
+    content: "";
+    position: absolute;
+    width: 112%;
+    height: 2.2px;
+    background: var(--green);
+    transform: rotate(-45deg);
+    top: 48%;
+    left: -6%;
+  }
+  .tie-cnt {
+    position: absolute;
+    right: 1px;
+    bottom: 0;
+    font-size: 8px;
+    font-weight: 900;
+    color: #34d399;
+    line-height: 1;
+  }
+  .bead-dot {
+    width: calc(var(--cell, 24px) - 3px);
+    height: calc(var(--cell, 24px) - 3px);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 8.5px;
+    font-weight: 900;
+    line-height: 1;
+  }
+  .bead-dot.B { background: var(--red); }
+  .bead-dot.P { background: var(--blue); }
+  .bead-dot.H { background: var(--green); }
+  .drv-beb { width: 10px; height: 10px; border-radius: 50%; border: 2px solid transparent; }
+  .drv-beb.R { border-color: var(--red); }
+  .drv-beb.B { border-color: var(--blue); }
+  .drv-sr { width: 9px; height: 9px; border-radius: 50%; }
+  .drv-sr.R { background: var(--red); }
+  .drv-sr.B { background: var(--blue); }
+  .drv-cr { width: 11px; height: 2.5px; border-radius: 2px; transform: rotate(-45deg); }
+  .drv-cr.R { background: var(--red); }
+  .drv-cr.B { background: var(--blue); }
+  .rcell.preview-target {
+    background: rgba(245, 158, 11, 0.22);
+    outline: 1.5px solid var(--amber);
+    outline-offset: -1.5px;
+    animation: targetPulse 1s infinite ease-in-out;
+  }
+  .derived-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .drv-block {
+    background: #080b12;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+  .drv-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .drv-head .dot-lbl { display: inline-flex; align-items: center; gap: 5px; }
+  .mini-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .mini-dot.R, .mini-dot.B-side { background: var(--red); }
+  .mini-dot.B, .mini-dot.P-side { background: var(--blue); }
+
+  /* ===== COMPACT 5-ROAD STRIP ===== */
+  .r5-list { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .r5-row {
+    display: grid;
+    grid-template-columns: 74px 26px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 11px;
+    background: #0b0f18;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+  }
+  .r5-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+  .r5-pick {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 900;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--dim);
+  }
+  .r5-pick.B { background: var(--red); color: #fff; }
+  .r5-pick.P { background: var(--blue); color: #fff; }
+  .r5-mid { display: flex; flex-direction: column; gap: 3px; }
+  .r5-scores { display: flex; justify-content: space-between; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+  .r5-bar { height: 5px; border-radius: 99px; background: #141c2b; overflow: hidden; display: flex; }
+  .r5-bar .b { background: var(--red); height: 100%; }
+  .r5-bar .p { background: var(--blue); height: 100%; }
+  .r5-acc { text-align: right; font-size: 11.5px; font-weight: 800; font-family: var(--mono); color: var(--muted); }
+
+  /* ===== THUMB INPUT DOCK ===== */
+  .thumb-dock {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--nav-h) + var(--safe-bot));
+    width: 100%;
+    max-width: 460px;
+    z-index: 45;
+    padding: 8px 12px;
+    background: rgba(9, 12, 18, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr 0.78fr 52px;
+    gap: 8px;
+  }
+  .thumb-dock.hidden { display: none; }
+  .dock-btn {
+    min-height: 50px;
+    border-radius: 15px;
+    border: none;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.09s ease, filter 0.09s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .dock-btn:active { transform: scale(0.94); filter: brightness(0.92); }
+  .dock-btn.b { background: linear-gradient(180deg, #ef4444, #b91c1c); }
+  .dock-btn.p { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
+  .dock-btn.h { background: linear-gradient(180deg, #10b981, #047857); }
+  .dock-btn.u {
+    background: var(--card-2);
+    border: 1px solid var(--border-hi);
+    color: var(--text);
+    font-size: 20px;
+    box-shadow: none;
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 0;
+    width: 100%;
+    max-width: 460px;
+    z-index: 50;
+    height: calc(var(--nav-h) + var(--safe-bot));
+    padding-bottom: var(--safe-bot);
+    background: rgba(11, 15, 23, 0.94);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    color: var(--dim);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-btn.active { color: #fbbf24; }
+
+  /* ===== TAB 2: NHẬT KÝ ===== */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 11px 12px;
+  }
+  .kpi-card .k { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .kpi-card .v { font-size: 20px; font-weight: 900; margin-top: 2px; font-family: var(--mono); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-size: 10.5px; font-weight: 800; text-transform: uppercase; }
+  tr.hl td { background: rgba(245, 158, 11, 0.08); }
+
+  .tier-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .tier-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 6px;
+    text-align: center;
+    font-size: 11px;
+  }
+  .tier-chip strong { display: block; font-size: 12.5px; font-family: var(--mono); margin-top: 2px; }
+
+  .pill-scroll {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fpill {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .fpill.active {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: #fde68a;
+  }
+
+  .log-list { display: flex; flex-direction: column; }
+  .log-row {
+    display: grid;
+    grid-template-columns: 42px 72px 34px 1fr 78px;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .log-row:last-child { border-bottom: none; }
+  .log-row:active { background: rgba(255, 255, 255, 0.04); }
+  .dot-actual {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .dot-actual.B { background: var(--red); }
+  .dot-actual.P { background: var(--blue); }
+  .dot-actual.H { background: var(--green); }
+  .badge-sm {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(148, 163, 184, 0.14);
+    color: #cbd5e1;
+  }
+  .badge-sm.B { background: var(--red-soft); color: #fca5a5; }
+  .badge-sm.P { background: var(--blue-soft); color: #93c5fd; }
+  .badge-sm.WU { background: var(--blue-soft); color: #bfdbfe; }
+  .badge-sm.LOCK { background: var(--amber-soft); color: #fde68a; }
+
+  /* ===== TAB 3: CÀI ĐẶT (iOS GROUPED LIST) ===== */
+  .group-title {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    padding: 0 6px;
+    margin-bottom: -4px;
+  }
+  .ios-group {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .ios-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ios-row:last-child { border-bottom: none; }
+  .ios-row .sub { display: block; font-size: 11.5px; color: var(--muted); font-weight: 500; margin-top: 2px; }
+  .ios-row.col { flex-direction: column; align-items: stretch; gap: 8px; }
+  .ios-action {
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ios-action:last-child { border-bottom: none; }
+  .ios-action.danger { color: #fb7185; }
+  .ios-action:active { background: rgba(255, 255, 255, 0.04); }
+
+  /* iOS Switch */
+  .ios-switch {
+    position: relative;
+    width: 48px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .ios-switch input { opacity: 0; width: 0; height: 0; }
+  .ios-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #273248;
+    transition: background 0.18s ease;
+    cursor: pointer;
+  }
+  .ios-slider::before {
+    content: "";
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+  .ios-switch input:checked + .ios-slider { background: var(--green); }
+  .ios-switch input:checked + .ios-slider::before { transform: translateX(20px); }
+
+  input[type="range"] { width: 100%; accent-color: var(--amber); cursor: pointer; }
+  input[type="text"] {
+    width: 100%;
+    font-size: 16px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-hi);
+    background: #0b0f18;
+    color: var(--text);
+    outline: none;
+  }
+  details.ios-group summary {
+    list-style: none;
+    padding: 13px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  details.ios-group summary::-webkit-details-marker { display: none; }
+  details.ios-group[open] summary { border-bottom: 1px solid var(--border); }
+
+  /* ===== BOTTOM SHEET (SHOE SELECTOR) ===== */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(0, 0, 0, 0.62);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 460px;
+    max-height: 82dvh;
+    overflow-y: auto;
+    background: #121722;
+    border-top-left-radius: 24px;
+    border-top-right-radius: 24px;
+    border: 1px solid var(--border-hi);
+    padding: 12px 14px calc(var(--safe-bot) + 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sheet-handle {
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.22);
+    margin: 0 auto 2px;
+  }
+  .sheet-title { font-size: 16px; font-weight: 800; text-align: center; }
+  .sheet-shoe-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-radius: 13px;
+    background: #0b0f18;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .sheet-shoe-item.active { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+  .btn-pill {
+    padding: 10px 14px;
+    border-radius: 13px;
+    border: 1px solid var(--border-hi);
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-pill.primary { background: var(--amber); border-color: var(--amber); color: #111827; }
+  .btn-tiny {
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hi);
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: calc(var(--safe-top) + 56px);
+    transform: translate(-50%, -10px);
+    z-index: 95;
+    background: #1e293b;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .hint-foot {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--dim);
+    padding: 4px 10px 12px;
+    line-height: 1.45;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- COMPACT HEADER -->
+  <header class="app-header">
+    <button id="shoeSelectorBtn" class="shoe-pill" type="button">
+      <span id="shoePillLabel" class="label">MẪU-02 • 58T</span>
+      <span class="chev">▾</span>
+    </button>
+    <div class="hdr-right">
+      <button id="bellBtn" class="icon-btn" type="button" title="Chuông báo">🔔</button>
+      <span class="ver-badge">v2.3</span>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="mainScroll" class="main-scroll with-dock">
+
+    <!-- ===== TAB 1: CHÍNH ===== -->
+    <section id="tab-home" class="tab-view active">
+      <div id="inspectBanner" class="inspect-banner" style="display:none;">
+        <span id="inspectText">Đang xem tay #1</span>
+        <button id="btnReturnLive" type="button">Về hiện tại</button>
+      </div>
+
+      <!-- HERO SUGGESTION CARD -->
+      <div id="heroCard" class="hero-card">
+        <div class="hero-top">
+          <div id="heroKicker" class="hero-kicker">GỢI Ý TAY #59</div>
+          <span id="heroTierPill" class="tier-pill">Đang tính...</span>
+        </div>
+
+        <div id="heroCallout" class="callout">
+          <div id="heroMainText" class="callout-main">—</div>
+          <div id="heroSubText" class="callout-sub">—</div>
+        </div>
+
+        <div class="prob-wrap">
+          <div class="prob-labels tnum">
+            <span class="pb">B <span id="pctB">50%</span></span>
+            <span id="metaMid" class="pm">Δ 0% • ĐT 0/0</span>
+            <span class="pp"><span id="pctP">50%</span> P</span>
+          </div>
+          <div class="prob-track">
+            <div id="barB" class="prob-fill-b" style="width:50%;"></div>
+            <div id="barP" class="prob-fill-p" style="width:50%;"></div>
+          </div>
+        </div>
+
+        <div id="heroReason" class="hero-reason">Nhập tay B / P / H để bắt đầu phân tích</div>
+
+        <div class="hero-mini-stats tnum">
+          <div class="mini-stat"><div class="k">WR</div><div id="msWR" class="v">--%</div></div>
+          <div class="mini-stat"><div class="k">Trạng thái</div><div id="msStreak" class="v">–</div></div>
+          <div class="mini-stat"><div class="k">Phủ</div><div id="msCov" class="v">--%</div></div>
+        </div>
+
+        <div class="preview-row">
+          <button id="pvBtnB" class="pv-btn b" type="button">Nếu ra B →</button>
+          <button id="pvBtnP" class="pv-btn p" type="button">Nếu ra P →</button>
+        </div>
+        <div id="pvStrip" class="pv-strip">
+          <span id="pvStripText">—</span>
+          <button id="pvClearBtn" class="btn-tiny" type="button">Đóng</button>
+        </div>
+      </div>
+
+      <!-- 10-HAND TICK STRIP -->
+      <div class="card" style="padding:11px 12px;">
+        <div class="tick-strip-head">
+          <span class="section-lbl">10 tay gần nhất</span>
+          <span id="tickHint" style="font-size:11px; color:var(--dim);">Chạm ô để xem lại</span>
+        </div>
+        <div id="tickGrid" class="tick-grid"></div>
+      </div>
+
+      <!-- ESSENTIAL ROAD CARD -->
+      <div class="card">
+        <div class="seg-ctrl">
+          <button class="seg-btn active" data-roadview="big" type="button">Chính</button>
+          <button class="seg-btn" data-roadview="derived" type="button">3 Phụ</button>
+          <button class="seg-btn" data-roadview="bead" type="button">Khối</button>
+        </div>
+
+        <div id="rv-big">
+          <div id="bigScroll" class="road-scroll">
+            <div id="bigGrid" class="road-grid"></div>
+          </div>
+        </div>
+
+        <div id="rv-derived" style="display:none;">
+          <div class="derived-stack">
+            <div class="drv-block">
+              <div class="drv-head"><span>Mắt To (BEB)</span><span id="bebLatest" class="dot-lbl">Chờ</span></div>
+              <div id="bebScroll" class="road-scroll" style="margin-top:0;"><div id="bebGrid" class="road-grid sm"></div></div>
+            </div>
+            <div class="drv-block">
+              <div class="drv-head"><span>Đường Nhỏ (SR)</span><span id="srLatest" class="dot-lbl">Chờ</span></div>
+              <div id="srScroll" class="road-scroll" style="margin-top:0;"><div id="srGrid" class="road-grid sm"></div></div>
+            </div>
+            <div class="drv-block">
+              <div class="drv-head"><span>Bảng Gián (CR)</span><span id="crLatest" class="dot-lbl">Chờ</span></div>
+              <div id="crScroll" class="road-scroll" style="margin-top:0;"><div id="crGrid" class="road-grid sm"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rv-bead" style="display:none;">
+          <div id="beadScroll" class="road-scroll">
+            <div id="beadGrid" class="road-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPACT 5-ROAD STRIP -->
+      <div class="card" style="padding:11px 12px;">
+        <div class="section-lbl">Chấm điểm 5 bảng</div>
+        <div id="r5List" class="r5-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 2: NHẬT KÝ ===== -->
+    <section id="tab-log" class="tab-view">
+      <div class="kpi-grid tnum">
+        <div class="kpi-card"><div class="k">Win Rate v2.3</div><div id="kpiWR" class="v">--%</div></div>
+        <div class="kpi-card"><div class="k">Kèo vào / Tổng</div><div id="kpiCov" class="v">0/0</div></div>
+        <div class="kpi-card"><div class="k">Đúng – Sai</div><div id="kpiWL" class="v">0 – 0</div></div>
+        <div class="kpi-card"><div class="k">Chuỗi W / L max</div><div id="kpiStr" class="v">0W/0L</div></div>
+      </div>
+
+      <div class="card" style="padding:11px 12px;">
+        <div class="section-lbl" style="margin-bottom:6px;">So sánh v2.2 vs v2.3</div>
+        <table>
+          <thead>
+            <tr><th>Bản</th><th>Kèo</th><th>Phủ%</th><th>W–L</th><th>WR%</th></tr>
+          </thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tierRow" class="tier-row tnum"></div>
+
+      <div id="logFilterBar" class="pill-scroll">
+        <button class="fpill active" data-lf="all" type="button">Tất cả</button>
+        <button class="fpill" data-lf="bet" type="button">Kèo vào</button>
+        <button class="fpill" data-lf="W" type="button">Đúng ✓</button>
+        <button class="fpill" data-lf="L" type="button">Sai ✗</button>
+        <button class="fpill" data-lf="skip" type="button">Khóa / WU / Bỏ</button>
+      </div>
+
+      <div class="card" style="padding:6px 10px;">
+        <div id="logList" class="log-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 3: CÀI ĐẶT ===== -->
+    <section id="tab-settings" class="tab-view">
+      <div class="group-title">Bảo vệ v2.3</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div>Warm-up đủ 5 bảng<span class="sub">Chờ BEB/SR/CR có dữ liệu mới vào kèo</span></div>
+          <label class="ios-switch"><input id="swWarmup" type="checkbox" checked /><span class="ios-slider"></span></label>
+        </div>
+        <div class="ios-row">
+          <div>Bỏ hòa 50/50<span class="sub">Không ép chọn B khi điểm cân bằng</span></div>
+          <label class="ios-switch"><input id="swTieGuard" type="checkbox" checked /><span class="ios-slider"></span></label>
+        </div>
+        <div class="ios-row">
+          <div>Khóa mềm 2L → 1W ảo<span class="sub">Thua 2 tay thì chấm ảo, mở lại sau 1W</span></div>
+          <label class="ios-switch"><input id="swSoftLock" type="checkbox" checked /><span class="ios-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="group-title">Tín hiệu</div>
+      <div class="ios-group">
+        <div class="ios-row col">
+          <div>Mật độ kèo</div>
+          <div class="seg-ctrl" id="segPreset">
+            <button class="seg-btn active" data-preset="high" type="button">Nhiều kèo</button>
+            <button class="seg-btn" data-preset="bal" type="button">Cân bằng</button>
+            <button class="seg-btn" data-preset="strict" type="button">Chặt</button>
+          </div>
+        </div>
+        <div class="ios-row col">
+          <div>Phương án chấm điểm</div>
+          <div class="seg-ctrl" id="segPA">
+            <button class="seg-btn active" data-pa="A" type="button">PA A: Thuận</button>
+            <button class="seg-btn" data-pa="B" type="button">PA B: Nóng-lạnh</button>
+          </div>
+        </div>
+        <div class="ios-row">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span>Chuông báo</span>
+            <button id="btnTestBell" class="btn-tiny" type="button">Thử</button>
+          </div>
+          <label class="ios-switch"><input id="swBell" type="checkbox" checked /><span class="ios-slider"></span></label>
+        </div>
+      </div>
+
+      <div class="group-title">Quản lý bàn &amp; CSV</div>
+      <div class="ios-group">
+        <button id="actNewBlank" class="ios-action" type="button"><span>Tạo bàn trống mới</span><span>＋</span></button>
+        <button id="actNew8Deck" class="ios-action" type="button"><span>Tạo bàn 8 bộ bài ngẫu nhiên</span><span>🎲</span></button>
+        <button id="actImportCsv" class="ios-action" type="button"><span>Nhập CSV</span><span>📥</span></button>
+        <button id="actExportCsv" class="ios-action" type="button"><span>Xuất CSV bàn hiện tại</span><span>📤</span></button>
+        <button id="actDeleteShoe" class="ios-action danger" type="button"><span id="delShoeLbl">Xóa bàn hiện tại</span><span>🗑</span></button>
+      </div>
+
+      <details class="ios-group">
+        <summary><span>Nâng cao</span><span style="color:var(--muted); font-size:12px;">▾</span></summary>
+        <div class="ios-row">
+          <div>Ghi đè Bảng nóng (≥ 6/8)<span class="sub">Mặc định TẮT để tránh lật tổng điểm</span></div>
+          <label class="ios-switch"><input id="swHotOverride" type="checkbox" /><span class="ios-slider"></span></label>
+        </div>
+        <div class="ios-row">
+          <div>Reverse Mode khi lạnh<span class="sub">Đảo ngược gợi ý của bảng đang thua</span></div>
+          <label class="ios-switch"><input id="swReverse" type="checkbox" /><span class="ios-slider"></span></label>
+        </div>
+        <div class="ios-row col">
+          <div style="display:flex; justify-content:space-between;"><span>Ngưỡng bỏ hòa (%)</span><strong id="lblTieGap" class="mono" style="color:var(--amber);">1.0%</strong></div>
+          <input id="slTieGap" type="range" min="0.5" max="4.0" step="0.5" value="1.0" />
+        </div>
+        <div id="weightWrap" class="ios-row col"></div>
+        <button id="actResetDefaults" class="ios-action danger" type="button"><span>Khôi phục mặc định v2.3</span><span>↺</span></button>
+      </details>
+
+      <div class="hint-foot">
+        Thêm ra màn hình chính iPhone:<br />
+        Safari → Chia sẻ → Thêm vào Màn hình chính.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FIXED THUMB INPUT DOCK (Home tab only) -->
+  <div id="thumbDock" class="thumb-dock">
+    <button id="btnB" class="dock-btn b" type="button">+ B</button>
+    <button id="btnP" class="dock-btn p" type="button">+ P</button>
+    <button id="btnH" class="dock-btn h" type="button">+ H</button>
+    <button id="btnUndo" class="dock-btn u" type="button" title="Hoàn tác">↶</button>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (3 TABS) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" type="button">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+      <span>Chính</span>
+    </button>
+    <button class="nav-btn" data-tab="log" type="button">
+      <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+      <span>Nhật ký</span>
+    </button>
+    <button class="nav-btn" data-tab="settings" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+      <span>Cài đặt</span>
+    </button>
+  </nav>
+</div>
+
+<!-- SHOE SELECTOR BOTTOM SHEET -->
+<div id="sheetBackdrop" class="sheet-backdrop">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Chọn bàn Baccarat</div>
+    <div id="sheetShoeList" style="display:flex; flex-direction:column; gap:7px;"></div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+      <button id="shNewBlank" class="btn-pill" type="button">＋ Bàn trống</button>
+      <button id="shNew8Deck" class="btn-pill primary" type="button">🎲 8 bộ bài</button>
+    </div>
+    <button id="shImportCsv" class="btn-pill" type="button">📥 Nhập file CSV</button>
+    <button id="shClose" class="btn-pill" type="button" style="background:transparent; color:var(--muted);">Đóng</button>
+  </div>
+</div>
+
+<!-- HIDDEN CSV FILE INPUT -->
+<input id="csvFileInput" type="file" accept=".csv,text/csv,text/plain" style="display:none;" />
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const LS_KEY = "baccarat_radar_v23_mobile_state";
+  const K_NORM = 48;
+
+  // MẪU-02: 58 tay thực tế để mở app là đầy đủ cả 5 bảng, giai đoạn Warm-up và lịch sử W/L
+  const MAU_02 = (
+    "P,B,P,P,P,B,P,B,P,B,B,P,H,P,B,B,P,P,B,B," +
+    "B,B,P,P,P,B,B,B,P,B,P,B,H,P,P,B,P,P,B,B," +
+    "P,B,B,P,P,P,P,B,B,P,B,P,P,B,B,H,P,P"
+  ).split(",");
+
+  const ROADS = [
+    { key: "bead", name: "Khối",  isDerived: false },
+    { key: "big",  name: "Chính", isDerived: false },
+    { key: "beb",  name: "BEB",   isDerived: true },
+    { key: "sr",   name: "SR",    isDerived: true },
+    { key: "cr",   name: "CR",    isDerived: true }
+  ];
+
+  const DEFAULT_WEIGHTS = { bead: 0.9, big: 1.4, beb: 1.2, sr: 1.2, cr: 1.1 };
+
+  function defaultSettings() {
+    return {
+      useWarmup: true,
+      useTieGuard: true,
+      useSoftLock: true,
+      tieGuardGap: 1.0,
+      preset: "high",     // 'high' | 'bal' | 'strict'
+      paMode: "A",        // 'A' | 'B'
+      bellOn: true,
+      allowHotOverride: false,
+      reverseMode: false,
+      weights: { ...DEFAULT_WEIGHTS }
+    };
+  }
+
+  function loadAppState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.shoes) && parsed.shoes.length) {
+          return {
+            shoes: parsed.shoes,
+            activeShoeIdx: Math.max(0, Math.min(parsed.activeShoeIdx || 0, parsed.shoes.length - 1)),
+            settings: {
+              ...defaultSettings(),
+              ...(parsed.settings || {}),
+              weights: { ...DEFAULT_WEIGHTS, ...((parsed.settings && parsed.settings.weights) || {}) }
+            }
+          };
+        }
+      }
+    } catch (_) {}
+    return {
+      shoes: [{ id: "MẪU-02", hands: [...MAU_02] }],
+      activeShoeIdx: 0,
+      settings: defaultSettings()
+    };
+  }
+
+  const persisted = loadAppState();
+  const state = {
+    shoes: persisted.shoes,
+    activeShoeIdx: persisted.activeShoeIdx,
+    settings: persisted.settings,
+    cursor: persisted.shoes[persisted.activeShoeIdx].hands.length,
+    tab: "home",          // 'home' | 'log' | 'settings'
+    roadView: "big",      // 'big' | 'derived' | 'bead'
+    logFilter: "all",
+    previewSide: null,    // null | 'B' | 'P'
+    confirmDelArmed: false,
+    lastSigKey: ""
+  };
+
+  function saveState() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        shoes: state.shoes,
+        activeShoeIdx: state.activeShoeIdx,
+        settings: state.settings
+      }));
+    } catch (_) {}
+  }
+
+  function activeShoe() { return state.shoes[state.activeShoeIdx] || state.shoes[0]; }
+
+  /* ===== TOAST & AUDIO ===== */
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+  }
+
+  let audioCtx = null;
+  function playChime(freq = 860, dur = 0.12) {
+    if (!state.settings.bellOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  /* ===== 8-DECK PUNTO BANCO SIMULATOR ===== */
+  function gen8DeckShoe() {
+    const deck = [];
+    const vals = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0];
+    for (let d = 0; d < 8; d++) for (let s = 0; s < 4; s++) for (const v of vals) deck.push(v);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    let idx = 0;
+    const draw = () => deck[idx++];
+    const hands = [];
+    while (idx < deck.length - 14) {
+      let p = (draw() + draw()) % 10;
+      let b = (draw() + draw()) % 10;
+      if (p < 8 && b < 8) {
+        let p3 = null;
+        if (p <= 5) { p3 = draw(); p = (p + p3) % 10; }
+        if (p3 === null) {
+          if (b <= 5) b = (b + draw()) % 10;
+        } else {
+          if (b <= 2) b = (b + draw()) % 10;
+          else if (b === 3 && p3 !== 8) b = (b + draw()) % 10;
+          else if (b === 4 && p3 >= 2 && p3 <= 7) b = (b + draw()) % 10;
+          else if (b === 5 && p3 >= 4 && p3 <= 7) b = (b + draw()) % 10;
+          else if (b === 6 && (p3 === 6 || p3 === 7)) b = (b + draw()) % 10;
+        }
+      }
+      hands.push(b > p ? "B" : (p > b ? "P" : "H"));
+    }
+    return hands;
+  }
+
+  function normRes(v) {
+    const s = String(v || "").trim().toUpperCase();
+    if (s === "B" || s === "BANKER" || s === "CAI" || s === "CÁI") return "B";
+    if (s === "P" || s === "PLAYER" || s === "CON") return "P";
+    if (s === "H" || s === "T" || s === "TIE" || s === "HOA" || s === "HÒA") return "H";
+    return null;
+  }
+
+  function normScore(raw) {
+    if (raw <= 0) return 0;
+    return Math.min(99.9, 100 * (1 - Math.exp(-raw / K_NORM)));
+  }
+
+  /* ===== MACAU 5-ROAD ENGINE ===== */
+  function computeLogicCols(seq) {
+    const cols = [];
+    for (let i = 0; i < seq.length; i++) {
+      const s = seq[i];
+      if (!cols.length || cols[cols.length - 1].side !== s) cols.push({ side: s, length: 1 });
+      else cols[cols.length - 1].length++;
+    }
+    return cols;
+  }
+
+  function layoutGrid(entries, key) {
+    const grid = new Map();
+    let maxCol = 0, lastCoord = null, prevColStart = 0, prevSide = null, c = 0, r = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const side = entries[i][key];
+      if (i === 0) { c = 0; r = 0; prevColStart = 0; }
+      else if (side !== prevSide) {
+        c = prevColStart + 1;
+        while (grid.has(c + ",0")) c++;
+        r = 0;
+        prevColStart = c;
+      } else {
+        if (r + 1 < 6 && !grid.has(c + "," + (r + 1))) r++;
+        else c++;
+      }
+      grid.set(c + "," + r, { c, r, side, ties: entries[i].ties || 0 });
+      if (c > maxCol) maxCol = c;
+      lastCoord = { c, r };
+      prevSide = side;
+    }
+    return { grid, maxCol, lastCoord };
+  }
+
+  function buildDerived(logicCols, k) {
+    const seq = [];
+    for (let colIdx = 0; colIdx < logicCols.length; colIdx++) {
+      const len = logicCols[colIdx].length;
+      for (let rowIdx = 0; rowIdx < len; rowIdx++) {
+        if (!(colIdx > k || (colIdx === k && rowIdx >= 1))) continue;
+        let color;
+        if (rowIdx === 0) {
+          color = logicCols[colIdx - 1].length === logicCols[colIdx - 1 - k].length ? "R" : "B";
+        } else {
+          const prevLen = logicCols[colIdx - k].length;
+          color = ((prevLen > rowIdx) === (prevLen > rowIdx - 1)) ? "R" : "B";
+        }
+        seq.push({ color, ties: 0 });
+      }
+    }
+    const dCols = computeLogicCols(seq.map(x => x.color));
+    const lg = layoutGrid(seq, "color");
+    return { seq, logicCols: dCols, grid: lg.grid, maxCol: lg.maxCol, lastCoord: lg.lastCoord };
+  }
+
+  function buildAllRoads(hands) {
+    const beadCells = [];
+    let beadMaxCol = 0;
+    for (let i = 0; i < hands.length; i++) {
+      const c = Math.floor(i / 6), r = i % 6;
+      beadCells.push({ c, r, res: hands[i], num: i + 1 });
+      if (c > beadMaxCol) beadMaxCol = c;
+    }
+    const beadLast = beadCells.length ? { c: beadCells[beadCells.length - 1].c, r: beadCells[beadCells.length - 1].r } : null;
+
+    const logicCols = [];
+    const bigEntries = [];
+    let leadingTies = 0;
+    for (let i = 0; i < hands.length; i++) {
+      const h = hands[i];
+      if (h === "H") {
+        if (bigEntries.length) bigEntries[bigEntries.length - 1].ties++;
+        else leadingTies++;
+        continue;
+      }
+      if (!logicCols.length || logicCols[logicCols.length - 1].side !== h) logicCols.push({ side: h, length: 1 });
+      else logicCols[logicCols.length - 1].length++;
+      bigEntries.push({ side: h, ties: leadingTies });
+      leadingTies = 0;
+    }
+    const bigLg = layoutGrid(bigEntries, "side");
+
+    return {
+      hands,
+      bead: { cells: beadCells, maxCol: beadMaxCol, lastCoord: beadLast },
+      big:  { logicCols, grid: bigLg.grid, maxCol: bigLg.maxCol, lastCoord: bigLg.lastCoord },
+      beb:  buildDerived(logicCols, 1),
+      sr:   buildDerived(logicCols, 2),
+      cr:   buildDerived(logicCols, 3)
+    };
+  }
+
+  /* ===== 7-GROUP MORPHOLOGY SCORING ===== */
+  function scoreColFormation(cols) {
+    const n = cols.length;
+    if (!n) return 0;
+    const h = cols.map(c => c.length);
+    const last = cols[n - 1];
+    const prev = n >= 2 ? cols[n - 2] : null;
+    const prev2 = n >= 3 ? cols[n - 3] : null;
+    let raw = 0;
+
+    // Bệt (3+)
+    if (last.length >= 3) raw += Math.min(24, 14 + (last.length - 3) * 3.5);
+    else if (last.length === 2) raw += 8;
+
+    // 1-1
+    let ones = 0;
+    for (let i = n - 1; i >= 0 && h[i] === 1; i--) ones++;
+    if (ones >= 3) raw += Math.min(24, 12 + ones * 3);
+
+    // 2-2
+    if (n >= 3 && prev && prev2 && prev.length === 2 && prev2.length === 2 && last.length <= 2) {
+      raw += last.length === 2 ? 19 : 11;
+    } else if (n >= 2 && last.length === 2 && prev.length === 2) {
+      raw += 14;
+    }
+
+    // Thang
+    if (n >= 3) {
+      const a = h[n - 3], b = h[n - 2], c = h[n - 1];
+      if ((a > b && b > c) || (a < b && b < c && c >= 3)) raw += 17;
+    }
+
+    // Lặp lại
+    if (n >= 4) {
+      const p3 = h.slice(-3).join("-");
+      for (let i = 0; i <= n - 6; i++) {
+        if (h.slice(i, i + 3).join("-") === p3) { raw += 19; break; }
+      }
+    }
+
+    // Đối xứng
+    if (n >= 3 && h[n - 1] === h[n - 3] && h[n - 2] !== h[n - 1]) {
+      raw += h[n - 2] >= 3 ? 17 : 12;
+    } else if (n >= 5 && h[n - 5] === h[n - 1] && h[n - 4] === h[n - 2]) {
+      raw += 17;
+    }
+
+    return raw;
+  }
+
+  function scoreBeadFormation(hands) {
+    const tot = hands.length;
+    if (tot < 2) return 0;
+    const lastIdx = tot - 1;
+    const colIdx = Math.floor(lastIdx / 6);
+    const rowIdx = lastIdx % 6;
+    const last = hands[lastIdx];
+    if (last === "H") return 0;
+    let raw = 0;
+
+    // Bệt dọc
+    let vRun = 1;
+    for (let r = rowIdx - 1; r >= 0; r--) {
+      if (hands[colIdx * 6 + r] === last) vRun++; else break;
+    }
+    if (vRun >= 3) raw += Math.min(23, 13 + (vRun - 3) * 3);
+    else if (vRun === 2) raw += 8;
+
+    // Lặp hàng chu kỳ 6 & cặp ngang
+    const rowSeq = [];
+    for (let c = 0; c <= colIdx; c++) {
+      const idx = c * 6 + rowIdx;
+      if (idx < tot) rowSeq.push(hands[idx]);
+    }
+    if (rowSeq.length >= 2 && rowSeq[rowSeq.length - 1] === rowSeq[rowSeq.length - 2]) raw += 10;
+    if (rowSeq.length >= 3 && rowSeq[rowSeq.length - 1] === rowSeq[rowSeq.length - 3]) raw += 13;
+
+    // Khối 2x2
+    if (colIdx >= 1 && rowIdx >= 1) {
+      const a = hands[(colIdx - 1) * 6 + (rowIdx - 1)];
+      const b = hands[(colIdx - 1) * 6 + rowIdx];
+      const c = hands[colIdx * 6 + (rowIdx - 1)];
+      if (a === last && b === last && c === last) raw += 18;
+    }
+    return raw;
+  }
+
+  /* ===== EVALUATE NEXT HAND ===== */
+  function evalNext(hands, settings, roadHist) {
+    const now = buildAllRoads(hands);
+    const rB = buildAllRoads([...hands, "B"]);
+    const rP = buildAllRoads([...hands, "P"]);
+
+    let sumB = 0, sumP = 0, activeCount = 0, agreeB = 0, agreeP = 0;
+    let hotLead = null;
+    const perRoad = [];
+
+    ROADS.forEach(rm => {
+      const wBase = Number(settings.weights[rm.key] ?? 1);
+      const hist = roadHist[rm.key] || [];
+      const hwl = hist.filter(x => x === "W" || x === "L");
+      const h5 = hwl.slice(-5);
+      const h8 = hwl.slice(-8);
+      const w5 = h5.filter(x => x === "W").length;
+      const w8 = h8.filter(x => x === "W").length;
+      const wr5 = h5.length ? w5 / h5.length : 0.5;
+      const consecL = h5.length >= 2 && h5[h5.length - 1] === "L" && h5[h5.length - 2] === "L";
+
+      let isActive = true, rawB = 0, rawP = 0;
+      if (rm.key === "bead") {
+        isActive = now.hands.length >= 1;
+        rawB = scoreBeadFormation(rB.hands);
+        rawP = scoreBeadFormation(rP.hands);
+      } else if (rm.key === "big") {
+        isActive = now.big.logicCols.length >= 1;
+        rawB = scoreColFormation(rB.big.logicCols);
+        rawP = scoreColFormation(rP.big.logicCols);
+      } else {
+        isActive = now[rm.key].seq.length >= 1;
+        if (isActive) {
+          rawB = scoreColFormation(rB[rm.key].logicCols);
+          rawP = scoreColFormation(rP[rm.key].logicCols);
+        }
+      }
+
+      const sB = normScore(rawB);
+      const sP = normScore(rawP);
+      const isCold = h5.length >= 3 && (wr5 <= 0.4 || consecL);
+      const isFlipped = settings.reverseMode && isCold;
+      let mom = 1.0;
+      if (settings.paMode === "B" && h5.length >= 3) {
+        mom = wr5 >= 0.65 ? (w5 === 5 ? 1.55 : 1.3) : (isCold ? 0.6 : 0.95);
+      }
+
+      const rawPick = Math.abs(sB - sP) >= 1.5 ? (sB > sP ? "B" : "P") : (Math.abs(rawB - rawP) >= 2 ? (rawB > rawP ? "B" : "P") : "SKIP");
+      const pick = (rawPick !== "SKIP" && isFlipped) ? (rawPick === "B" ? "P" : "B") : rawPick;
+
+      if (isActive) {
+        activeCount++;
+        const effW = wBase * mom;
+        const effB = isFlipped ? sP : sB;
+        const effP = isFlipped ? sB : sP;
+        sumB += (effB + 6) * effW;
+        sumP += (effP + 6) * effW;
+        if (pick === "B") agreeB++;
+        if (pick === "P") agreeP++;
+
+        if (h8.length >= 8 && w8 >= 6 && (pick === "B" || pick === "P")) {
+          if (!hotLead || w8 > hotLead.w8) hotLead = { name: rm.name, pick, w8 };
+        }
+      }
+
+      perRoad.push({
+        key: rm.key, name: rm.name, isActive, sB, sP,
+        pick: isActive ? pick : "–",
+        w5, n5: h5.length
+      });
+    });
+
+    const total = sumB + sumP;
+    const rawPctB = total > 0 ? (sumB / total) * 100 : 50;
+    const rawPctP = 100 - rawPctB;
+    const pctB = Math.round(rawPctB);
+    const pctP = 100 - pctB;
+    const gap = Math.abs(rawPctB - rawPctP);
+    // Strict no-tie-to-B rule
+    const leader = rawPctB > rawPctP ? "B" : (rawPctP > rawPctB ? "P" : "TIE");
+    const agreeCount = leader === "B" ? agreeB : (leader === "P" ? agreeP : 0);
+
+    return { perRoad, rawPctB, rawPctP, pctB, pctP, gap, leader, agreeCount, activeCount, hotLead };
+  }
+
+  function decideSignal(ev, settings) {
+    // 1. Warm-up 5 bảng
+    if (settings.useWarmup && ev.activeCount < 5) {
+      return {
+        status: "WU", side: "SKIP", lean: ev.leader === "TIE" ? "–" : ev.leader,
+        tier: "WU", reason: `Chờ đủ 5 bảng (${ev.activeCount}/5)`
+      };
+    }
+
+    // 2. Bỏ hòa 50/50
+    if (settings.useTieGuard && (ev.gap < settings.tieGuardGap || ev.pctB === 50 || ev.leader === "TIE")) {
+      return {
+        status: "TIE50", side: "SKIP", lean: "–",
+        tier: "T50", reason: `Lệch ${ev.gap.toFixed(1)}% < ngưỡng ${settings.tieGuardGap.toFixed(1)}%`
+      };
+    }
+
+    let dir = ev.leader;
+    if (dir === "TIE") {
+      return { status: "TIE50", side: "SKIP", lean: "–", tier: "T50", reason: "Điểm cân bằng 50/50" };
+    }
+
+    let overrideTag = "";
+    if (settings.allowHotOverride && ev.hotLead && ev.hotLead.pick !== dir) {
+      dir = ev.hotLead.pick;
+      overrideTag = ` • Ghi đè ${ev.hotLead.name} (${ev.hotLead.w8}/8)`;
+    }
+
+    const agree = dir === ev.leader ? ev.agreeCount : (ev.activeCount - ev.agreeCount);
+    const p = settings.preset;
+
+    if (p === "high") {
+      if (ev.gap >= 14 && agree >= 4) return { status: "BET", side: dir, lean: dir, tier: "A", reason: `Đồng thuận ${agree}/${ev.activeCount} bảng • Tín hiệu rõ${overrideTag}` };
+      if ((ev.gap >= 5 && agree >= 3) || ev.gap >= 8) return { status: "BET", side: dir, lean: dir, tier: "B", reason: `Lệch ${ev.gap.toFixed(1)}% • ĐT ${agree}/${ev.activeCount}${overrideTag}` };
+      return { status: "BET", side: dir, lean: dir, tier: "C", reason: `Nghiêng nhẹ ${ev.gap.toFixed(1)}% • ĐT ${agree}/${ev.activeCount}${overrideTag}` };
+    }
+
+    if (p === "bal") {
+      if (ev.gap >= 14 && agree >= 4) return { status: "BET", side: dir, lean: dir, tier: "A", reason: `Đồng thuận ${agree}/${ev.activeCount} bảng • Tín hiệu rõ${overrideTag}` };
+      if (ev.gap >= 6 && agree >= 3) return { status: "BET", side: dir, lean: dir, tier: "B", reason: `Lệch ${ev.gap.toFixed(1)}% • ĐT ${agree}/${ev.activeCount}${overrideTag}` };
+      return { status: "SKIP", side: "SKIP", lean: dir, tier: "S", reason: `Thiếu độ lệch (${ev.gap.toFixed(1)}% / ĐT ${agree}/${ev.activeCount})` };
+    }
+
+    // strict
+    if (ev.gap >= 12 && agree >= 4) return { status: "BET", side: dir, lean: dir, tier: "A", reason: `Chặt: lệch ${ev.gap.toFixed(1)}% • ĐT ${agree}/${ev.activeCount}${overrideTag}` };
+    return { status: "SKIP", side: "SKIP", lean: dir, tier: "S", reason: `Chế độ Chặt chưa đủ ĐT ${agree}/${ev.activeCount}` };
+  }
+
+  function runCausal(hands, settings) {
+    const roadHist = { bead: [], big: [], beb: [], sr: [], cr: [] };
+    let realW = 0, realL = 0, maxW = 0, maxL = 0, curW = 0, curL = 0;
+    let curType = "", curLen = 0, consecLoss = 0, locked = false;
+    let unlockedJustNow = false;
+    const tiers = { A: { w: 0, l: 0 }, B: { w: 0, l: 0 }, C: { w: 0, l: 0 } };
+    const records = [];
+
+    for (let i = 0; i < hands.length; i++) {
+      const actual = hands[i];
+      const ev = evalNext(hands.slice(0, i), settings, roadHist);
+      const dec = decideSignal(ev, settings);
+      let res = "S";
+      unlockedJustNow = false;
+
+      if (actual === "H") {
+        res = "TIE";
+      } else {
+        ev.perRoad.forEach(r => {
+          if (r.isActive && (r.pick === "B" || r.pick === "P")) {
+            roadHist[r.key].push(r.pick === actual ? "W" : "L");
+          }
+        });
+
+        if (dec.status === "WU") {
+          res = "WU";
+        } else if (dec.status === "TIE50") {
+          res = "T50";
+        } else if (dec.side === "SKIP") {
+          res = "S";
+        } else {
+          const hit = dec.side === actual;
+          if (settings.useSoftLock && locked) {
+            res = hit ? "VW" : "VL";
+            if (hit) {
+              locked = false;
+              consecLoss = 0;
+              unlockedJustNow = true;
+            }
+          } else {
+            res = hit ? "W" : "L";
+            if (hit) {
+              realW++; curW++; curL = 0; consecLoss = 0;
+              tiers[dec.tier].w++;
+              if (curW > maxW) maxW = curW;
+              curType = "W"; curLen = curW;
+            } else {
+              realL++; curL++; curW = 0; consecLoss++;
+              tiers[dec.tier].l++;
+              if (curL > maxL) maxL = curL;
+              curType = "L"; curLen = curL;
+              if (settings.useSoftLock && consecLoss >= 2) locked = true;
+            }
+          }
+        }
+      }
+
+      records.push({
+        handNo: i + 1, actual, side: dec.side, lean: dec.lean,
+        status: dec.status, tier: dec.tier, res,
+        pctB: ev.pctB, pctP: ev.pctP, gap: ev.gap,
+        agreeCount: ev.agreeCount, activeCount: ev.activeCount
+      });
+    }
+
+    const nextEv = evalNext(hands, settings, roadHist);
+    const nextDec = decideSignal(nextEv, settings);
+    const nextLocked = settings.useSoftLock && locked;
+
+    return {
+      records, nextEv, nextDec, nextLocked, unlockedJustNow, roadHist,
+      summary: { realW, realL, maxW, maxL, curType, curLen, tiers }
+    };
+  }
+
+  /* ===== RENDER ROAD GRIDS ===== */
+  function renderBigRoad(big, previewCoord) {
+    const gridEl = document.getElementById("bigGrid");
+    const maxCol = Math.max(13, big.maxCol + 1);
+    const f = document.createDocumentFragment();
+    for (let c = 0; c <= maxCol; c++) {
+      for (let r = 0; r < 6; r++) {
+        const cell = document.createElement("div");
+        cell.className = "rcell";
+        if (previewCoord && previewCoord.c === c && previewCoord.r === r) cell.classList.add("preview-target");
+        const it = big.grid.get(c + "," + r);
+        if (it) {
+          const ring = document.createElement("div");
+          ring.className = "br-ring " + it.side;
+          cell.appendChild(ring);
+          if (it.ties > 0) {
+            const tm = document.createElement("div");
+            tm.className = "tie-mark";
+            cell.appendChild(tm);
+            if (it.ties > 1) {
+              const tc = document.createElement("span");
+              tc.className = "tie-cnt";
+              tc.textContent = it.ties;
+              cell.appendChild(tc);
+            }
+          }
+        }
+        f.appendChild(cell);
+      }
+    }
+    gridEl.innerHTML = "";
+    gridEl.appendChild(f);
+    document.getElementById("bigScroll").scrollLeft = 99999;
+  }
+
+  function renderDerivedRoad(gridId, scrollId, latestId, drv, cls, previewCoord) {
+    const gridEl = document.getElementById(gridId);
+    const maxCol = Math.max(16, drv.maxCol + 1);
+    const f = document.createDocumentFragment();
+    for (let c = 0; c <= maxCol; c++) {
+      for (let r = 0; r < 6; r++) {
+        const cell = document.createElement("div");
+        cell.className = "rcell";
+        if (previewCoord && previewCoord.c === c && previewCoord.r === r) cell.classList.add("preview-target");
+        const it = drv.grid.get(c + "," + r);
+        if (it) {
+          const d = document.createElement("div");
+          d.className = cls + " " + it.side;
+          cell.appendChild(d);
+        }
+        f.appendChild(cell);
+      }
+    }
+    gridEl.innerHTML = "";
+    gridEl.appendChild(f);
+    document.getElementById(scrollId).scrollLeft = 99999;
+    const latestEl = document.getElementById(latestId);
+    if (drv.seq.length) {
+      const col = drv.seq[drv.seq.length - 1].color;
+      latestEl.innerHTML = `<span class="mini-dot ${col}"></span>${col === "R" ? "Đỏ" : "Xanh"}`;
+    } else {
+      latestEl.textContent = "Chờ";
+    }
+  }
+
+  function renderBeadPlate(bead, previewCoord) {
+    const gridEl = document.getElementById("beadGrid");
+    const maxCol = Math.max(10, bead.maxCol + 1);
+    const map = new Map();
+    bead.cells.forEach(c => map.set(c.c + "," + c.r, c));
+    const f = document.createDocumentFragment();
+    for (let c = 0; c <= maxCol; c++) {
+      for (let r = 0; r < 6; r++) {
+        const cell = document.createElement("div");
+        cell.className = "rcell";
+        if (previewCoord && previewCoord.c === c && previewCoord.r === r) cell.classList.add("preview-target");
+        const it = map.get(c + "," + r);
+        if (it) {
+          const d = document.createElement("div");
+          d.className = "bead-dot " + it.res;
+          d.textContent = it.res + it.num;
+          cell.appendChild(d);
+        }
+        f.appendChild(cell);
+      }
+    }
+    gridEl.innerHTML = "";
+    gridEl.appendChild(f);
+    document.getElementById("beadScroll").scrollLeft = 99999;
+  }
+
+  /* ===== MAIN RENDER ===== */
+  function render() {
+    const shoe = activeShoe();
+    const totalHands = shoe.hands.length;
+    state.cursor = Math.max(0, Math.min(state.cursor, totalHands));
+    const viewHands = shoe.hands.slice(0, state.cursor);
+    const isPast = state.cursor < totalHands;
+
+    // Header
+    document.getElementById("shoePillLabel").textContent = `${shoe.id} • ${totalHands}T`;
+    document.getElementById("bellBtn").textContent = state.settings.bellOn ? "🔔" : "🔕";
+
+    // Tab visibility & thumb dock
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === state.tab));
+    document.querySelectorAll(".tab-view").forEach(v => v.classList.toggle("active", v.id === "tab-" + state.tab));
+    const showDock = state.tab === "home";
+    document.getElementById("thumbDock").classList.toggle("hidden", !showDock);
+    document.getElementById("mainScroll").classList.toggle("with-dock", showDock);
+
+    // Inspect banner
+    const ib = document.getElementById("inspectBanner");
+    ib.style.display = isPast ? "flex" : "none";
+    document.getElementById("inspectText").textContent = `Đang xem tay #${state.cursor}`;
+
+    // Run causal engine
+    const cur = runCausal(viewHands, state.settings);
+    const ev = cur.nextEv;
+    const dec = cur.nextDec;
+    const sum = cur.summary;
+    const bets = sum.realW + sum.realL;
+    const nonTie = viewHands.filter(x => x !== "H").length;
+    const wr = bets ? Math.round((sum.realW / bets) * 100) : null;
+    const cov = nonTie ? Math.round((bets / nonTie) * 100) : 0;
+
+    // HERO CARD
+    const heroCard = document.getElementById("heroCard");
+    const callout = document.getElementById("heroCallout");
+    const tierPill = document.getElementById("heroTierPill");
+    const mainTxt = document.getElementById("heroMainText");
+    const subTxt = document.getElementById("heroSubText");
+    document.getElementById("heroKicker").textContent = `GỢI Ý TAY #${state.cursor + 1}`;
+    heroCard.classList.remove("is-hot");
+    callout.className = "callout";
+    tierPill.className = "tier-pill";
+
+    if (dec.status === "WU") {
+      callout.classList.add("sig-WU");
+      tierPill.classList.add("WU");
+      tierPill.textContent = "⏳ WU";
+      mainTxt.textContent = `CHỜ 5 BẢNG (${ev.activeCount}/5)`;
+      subTxt.textContent = ev.leader !== "TIE" ? `Nghiêng tạm: ${ev.leader} ${ev.leader === "B" ? ev.pctB : ev.pctP}%` : "Đang gom dữ liệu";
+    } else if (dec.status === "TIE50") {
+      callout.classList.add("sig-T50");
+      tierPill.classList.add("T50");
+      tierPill.textContent = "⊘ HÒA 50/50";
+      mainTxt.textContent = "BỎ • HÒA 50/50";
+      subTxt.textContent = `Điểm cân bằng (Δ ${ev.gap.toFixed(1)}%)`;
+    } else if (cur.nextLocked) {
+      callout.classList.add("sig-LOCK");
+      tierPill.classList.add("LOCK");
+      tierPill.textContent = "🔒 KHÓA 2L→1W";
+      mainTxt.textContent = "KHÓA • CHẤM ẢO";
+      subTxt.textContent = (dec.side === "B" || dec.side === "P")
+        ? `Chấm ảo: ${dec.side} ${dec.side === "B" ? ev.pctB : ev.pctP}%`
+        : "Đang chờ 1W ảo để mở lại";
+    } else if (dec.side === "B" || dec.side === "P") {
+      callout.classList.add("sig-" + dec.side);
+      tierPill.classList.add(dec.tier);
+      if (dec.tier === "A") { tierPill.textContent = "🔥 MẠNH"; heroCard.classList.add("is-hot"); }
+      else if (dec.tier === "B") tierPill.textContent = "⚡ VỪA";
+      else tierPill.textContent = "👁 NGHIÊNG";
+      mainTxt.textContent = dec.side === "B" ? "CÁI (B)" : "CON (P)";
+      subTxt.textContent = `${dec.side === "B" ? ev.pctB : ev.pctP}% • Đồng thuận ${ev.agreeCount}/${ev.activeCount}`;
+    } else {
+      tierPill.textContent = "BỎ";
+      mainTxt.textContent = "BỎ TAY NÀY";
+      subTxt.textContent = "Chưa đạt ngưỡng mật độ";
+    }
+
+    document.getElementById("pctB").textContent = ev.pctB + "%";
+    document.getElementById("pctP").textContent = ev.pctP + "%";
+    document.getElementById("metaMid").textContent = `Δ ${ev.gap.toFixed(0)}% • ĐT ${ev.agreeCount}/${ev.activeCount}`;
+    document.getElementById("barB").style.width = ev.rawPctB + "%";
+    document.getElementById("barP").style.width = ev.rawPctP + "%";
+    document.getElementById("heroReason").textContent = dec.reason;
+
+    const msWR = document.getElementById("msWR");
+    msWR.textContent = wr !== null ? `${wr}% (${sum.realW}-${sum.realL})` : "--%";
+    msWR.className = "v " + (wr === null ? "" : wr >= 70 ? "v-good" : wr >= 50 ? "v-warn" : "v-bad");
+    const msStr = document.getElementById("msStreak");
+    if (cur.nextLocked) { msStr.textContent = "Chờ 1W ảo"; msStr.className = "v v-warn"; }
+    else if (sum.curLen > 0) { msStr.textContent = `${sum.curLen}${sum.curType}`; msStr.className = "v " + (sum.curType === "W" ? "v-good" : "v-bad"); }
+    else { msStr.textContent = "–"; msStr.className = "v"; }
+    document.getElementById("msCov").textContent = nonTie ? `${cov}%` : "--%";
+
+    // Tap-to-preview
+    document.getElementById("pvBtnB").classList.toggle("active", state.previewSide === "B");
+    document.getElementById("pvBtnP").classList.toggle("active", state.previewSide === "P");
+    const pvStrip = document.getElementById("pvStrip");
+    if (state.previewSide) {
+      const pvHands = [...viewHands, state.previewSide];
+      const pvRes = runCausal(pvHands, state.settings);
+      const pDec = pvRes.nextDec;
+      const pEv = pvRes.nextEv;
+      const pLabel = pDec.status === "WU" ? `WU (${pEv.activeCount}/5)`
+        : pDec.status === "TIE50" ? "Hòa 50/50"
+        : pvRes.nextLocked ? "Khóa 2L→1W"
+        : (pDec.side === "B" || pDec.side === "P") ? `${pDec.side} (${pDec.side === "B" ? pEv.pctB : pEv.pctP}%)` : "Bỏ";
+      document.getElementById("pvStripText").textContent = `Nếu ra ${state.previewSide} → Tay #${state.cursor + 2}: ${pLabel}`;
+      pvStrip.classList.add("show");
+    } else {
+      pvStrip.classList.remove("show");
+    }
+
+    // 10-HAND TICK STRIP
+    const last10 = cur.records.slice(-10);
+    const tickGrid = document.getElementById("tickGrid");
+    tickGrid.innerHTML = last10.map(rec => {
+      const mark = rec.res === "W" ? "✓"
+        : rec.res === "L" ? "✗"
+        : rec.res === "VW" ? "✓"
+        : rec.res === "VL" ? "✗"
+        : rec.res === "WU" ? "WU"
+        : "–";
+      const cls = `tick-chip ${rec.res}${rec.handNo === state.cursor ? " is-cur" : ""}`;
+      return `<div class="${cls}" data-jump="${rec.handNo}"><span class="tn">#${rec.handNo}</span><span class="tm">${mark}</span></div>`;
+    }).join("") || `<div style="grid-column:1/-1; text-align:center; color:var(--dim); font-size:12px; padding:8px 0;">Chưa có tay nào</div>`;
+    tickGrid.querySelectorAll(".tick-chip").forEach(el => {
+      el.addEventListener("click", () => {
+        state.cursor = parseInt(el.dataset.jump, 10);
+        state.previewSide = null;
+        render();
+      });
+    });
+
+    // ESSENTIAL ROAD CARD
+    document.querySelectorAll("[data-roadview]").forEach(b => b.classList.toggle("active", b.dataset.roadview === state.roadView));
+    document.getElementById("rv-big").style.display = state.roadView === "big" ? "block" : "none";
+    document.getElementById("rv-derived").style.display = state.roadView === "derived" ? "block" : "none";
+    document.getElementById("rv-bead").style.display = state.roadView === "bead" ? "block" : "none";
+
+    const dispHands = state.previewSide ? [...viewHands, state.previewSide] : viewHands;
+    const dispRoads = buildAllRoads(dispHands);
+    renderBigRoad(dispRoads.big, state.previewSide ? dispRoads.big.lastCoord : null);
+    renderDerivedRoad("bebGrid", "bebScroll", "bebLatest", dispRoads.beb, "drv-beb", state.previewSide ? dispRoads.beb.lastCoord : null);
+    renderDerivedRoad("srGrid", "srScroll", "srLatest", dispRoads.sr, "drv-sr", state.previewSide ? dispRoads.sr.lastCoord : null);
+    renderDerivedRoad("crGrid", "crScroll", "crLatest", dispRoads.cr, "drv-cr", state.previewSide ? dispRoads.cr.lastCoord : null);
+    renderBeadPlate(dispRoads.bead, state.previewSide ? dispRoads.bead.lastCoord : null);
+
+    // COMPACT 5-ROAD STRIP
+    document.getElementById("r5List").innerHTML = ev.perRoad.map(r => {
+      const tot = r.sB + r.sP;
+      const wb = tot > 0 ? (r.sB / tot) * 100 : 50;
+      const wp = 100 - wb;
+      const pCls = r.pick === "B" ? "B" : (r.pick === "P" ? "P" : "");
+      return `<div class="r5-row">
+        <div class="r5-name">${r.name}</div>
+        <div class="r5-pick ${pCls}">${r.pick}</div>
+        <div class="r5-mid">
+          <div class="r5-scores"><span>${r.sB.toFixed(0)}</span><span>${r.sP.toFixed(0)}</span></div>
+          <div class="r5-bar"><div class="b" style="width:${wb}%"></div><div class="p" style="width:${wp}%"></div></div>
+        </div>
+        <div class="r5-acc">${r.n5 ? `${r.w5}/${r.n5}` : "–"}</div>
+      </div>`;
+    }).join("");
+
+    // ===== TAB 2: NHẬT KÝ =====
+    const kpiWR = document.getElementById("kpiWR");
+    kpiWR.textContent = wr !== null ? `${wr}%` : "--%";
+    kpiWR.className = "v " + (wr === null ? "" : wr >= 70 ? "v-good" : wr >= 50 ? "v-warn" : "v-bad");
+    document.getElementById("kpiCov").textContent = `${bets}/${nonTie}`;
+    document.getElementById("kpiWL").textContent = `${sum.realW} – ${sum.realL}`;
+    document.getElementById("kpiStr").textContent = `${sum.maxW}W/${sum.maxL}L`;
+
+    // v2.2 vs v2.3 comparison
+    const v22 = runCausal(viewHands, { ...state.settings, useWarmup: false, useTieGuard: false, useSoftLock: false });
+    const v22B = v22.summary.realW + v22.summary.realL;
+    const v22WR = v22B ? Math.round((v22.summary.realW / v22B) * 100) : null;
+    const v22Cov = nonTie ? Math.round((v22B / nonTie) * 100) : 0;
+    document.getElementById("cmpBody").innerHTML = `
+      <tr><td>v2.2</td><td class="mono">${v22B}</td><td class="mono">${v22Cov}%</td><td class="mono">${v22.summary.realW}–${v22.summary.realL}</td><td class="mono">${v22WR !== null ? v22WR + "%" : "--"}</td></tr>
+      <tr class="hl"><td><strong>v2.3</strong></td><td class="mono"><strong>${bets}</strong></td><td class="mono"><strong>${cov}%</strong></td><td class="mono"><strong>${sum.realW}–${sum.realL}</strong></td><td class="mono" style="color:${wr !== null && wr >= 70 ? "#34d399" : "inherit"}"><strong>${wr !== null ? wr + "%" : "--"}</strong></td></tr>
+    `;
+
+    // Tier breakdown
+    const tFmt = (label, o) => {
+      const t = o.w + o.l;
+      return `<div class="tier-chip">${label}<strong>${o.w}-${o.l} (${t ? Math.round(o.w / t * 100) : 0}%)</strong></div>`;
+    };
+    document.getElementById("tierRow").innerHTML =
+      tFmt("🔥 MẠNH", sum.tiers.A) + tFmt("⚡ VỪA", sum.tiers.B) + tFmt("👁 NGHIÊNG", sum.tiers.C);
+
+    // Filter pills & log list
+    document.querySelectorAll("#logFilterBar .fpill").forEach(b => b.classList.toggle("active", b.dataset.lf === state.logFilter));
+    const filtered = cur.records.slice().reverse().filter(r => {
+      if (state.logFilter === "all") return true;
+      if (state.logFilter === "bet") return r.res === "W" || r.res === "L";
+      if (state.logFilter === "W") return r.res === "W";
+      if (state.logFilter === "L") return r.res === "L";
+      return r.res === "WU" || r.res === "T50" || r.res === "S" || r.res === "VW" || r.res === "VL";
+    });
+    const logList = document.getElementById("logList");
+    logList.innerHTML = filtered.map(r => {
+      let badgeHtml = `<span class="badge-sm">Bỏ</span>`;
+      if (r.res === "WU") badgeHtml = `<span class="badge-sm WU">WU</span>`;
+      else if (r.res === "T50") badgeHtml = `<span class="badge-sm">50/50</span>`;
+      else if (r.res === "VW" || r.res === "VL") badgeHtml = `<span class="badge-sm LOCK">🔒 ${r.side}</span>`;
+      else if (r.side === "B" || r.side === "P") {
+        const ic = r.tier === "A" ? "🔥" : (r.tier === "B" ? "⚡" : "👁");
+        badgeHtml = `<span class="badge-sm ${r.side}">${ic} ${r.side}</span>`;
+      }
+      const resHtml = r.res === "W" ? `<span style="color:#34d399; font-weight:800;">✓ Đúng</span>`
+        : r.res === "L" ? `<span style="color:#fb7185; font-weight:800;">✗ Sai</span>`
+        : r.res === "VW" ? `<span style="color:#fbbf24; font-weight:700;"> ảo ✓</span>`
+        : r.res === "VL" ? `<span style="color:#fbbf24; font-weight:700;"> ảo ✗</span>`
+        : `<span style="color:var(--dim);">Bỏ</span>`;
+      return `<div class="log-row" data-jump="${r.handNo}">
+        <span class="mono" style="color:var(--muted);">#${r.handNo}</span>
+        <span>${badgeHtml}</span>
+        <span><div class="dot-actual ${r.actual}">${r.actual}</div></span>
+        <span>${resHtml}</span>
+        <span class="mono" style="text-align:right; color:var(--muted); font-size:11px;">${r.pctB}/${r.pctP} (${r.agreeCount}/${r.activeCount})</span>
+      </div>`;
+    }).join("") || `<div style="text-align:center; padding:18px; color:var(--dim);">Không có dữ liệu phù hợp bộ lọc</div>`;
+    logList.querySelectorAll(".log-row").forEach(el => {
+      el.addEventListener("click", () => {
+        state.cursor = parseInt(el.dataset.jump, 10);
+        state.tab = "home";
+        state.previewSide = null;
+        render();
+      });
+    });
+
+    // Audio alert only on live head change
+    if (!isPast) {
+      const sigKey = `${state.activeShoeIdx}:${state.cursor}:${dec.tier}:${dec.side}:${cur.unlockedJustNow}`;
+      if (sigKey !== state.lastSigKey) {
+        if (state.lastSigKey !== "") {
+          if (cur.unlockedJustNow) playChime(660, 0.14);
+          else if (dec.tier === "A" && !cur.nextLocked) playChime(920, 0.14);
+        }
+        state.lastSigKey = sigKey;
+      }
+    }
+
+    syncSettingsUI();
+  }
+
+  function syncSettingsUI() {
+    document.getElementById("swWarmup").checked = state.settings.useWarmup;
+    document.getElementById("swTieGuard").checked = state.settings.useTieGuard;
+    document.getElementById("swSoftLock").checked = state.settings.useSoftLock;
+    document.getElementById("swBell").checked = state.settings.bellOn;
+    document.getElementById("swHotOverride").checked = state.settings.allowHotOverride;
+    document.getElementById("swReverse").checked = state.settings.reverseMode;
+    document.getElementById("slTieGap").value = state.settings.tieGuardGap;
+    document.getElementById("lblTieGap").textContent = state.settings.tieGuardGap.toFixed(1) + "%";
+    document.querySelectorAll("#segPreset .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === state.settings.preset));
+    document.querySelectorAll("#segPA .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.pa === state.settings.paMode));
+    document.getElementById("delShoeLbl").textContent = state.confirmDelArmed ? "Chạm lần nữa để xóa bàn" : "Xóa bàn hiện tại";
+  }
+
+  function buildWeightSliders() {
+    const wrap = document.getElementById("weightWrap");
+    wrap.innerHTML = `<div style="font-size:12.5px; color:var(--muted); font-weight:700;">Trọng số 5 bảng</div>` + ROADS.map(r => `
+      <div style="width:100%;">
+        <div style="display:flex; justify-content:space-between; font-size:12px;"><span>${r.name}</span><strong id="wv-${r.key}" class="mono">${state.settings.weights[r.key].toFixed(1)}</strong></div>
+        <input type="range" data-wkey="${r.key}" min="0.2" max="3.0" step="0.1" value="${state.settings.weights[r.key]}" />
+      </div>
+    `).join("");
+    wrap.querySelectorAll("input[data-wkey]").forEach(inp => {
+      inp.addEventListener("input", () => {
+        const k = inp.dataset.wkey;
+        state.settings.weights[k] = parseFloat(inp.value);
+        document.getElementById("wv-" + k).textContent = state.settings.weights[k].toFixed(1);
+        saveState();
+        render();
+      });
+    });
+  }
+
+  /* ===== SHOE ACTIONS & BOTTOM SHEET ===== */
+  function openSheet() {
+    const list = document.getElementById("sheetShoeList");
+    list.innerHTML = state.shoes.map((sh, i) => `
+      <div class="sheet-shoe-item ${i === state.activeShoeIdx ? "active" : ""}" data-sidx="${i}">
+        <strong>${sh.id}</strong>
+        <span class="mono" style="color:var(--muted);">${sh.hands.length} tay</span>
+      </div>
+    `).join("");
+    list.querySelectorAll(".sheet-shoe-item").forEach(el => {
+      el.addEventListener("click", () => {
+        state.activeShoeIdx = parseInt(el.dataset.sidx, 10);
+        state.cursor = activeShoe().hands.length;
+        state.previewSide = null;
+        closeSheet();
+        saveState();
+        render();
+      });
+    });
+    document.getElementById("sheetBackdrop").classList.add("open");
+  }
+  function closeSheet() { document.getElementById("sheetBackdrop").classList.remove("open"); }
+
+  function createBlankShoe() {
+    const id = "BÀN-" + String(state.shoes.length + 1).padStart(2, "0");
+    state.shoes.push({ id, hands: [] });
+    state.activeShoeIdx = state.shoes.length - 1;
+    state.cursor = 0;
+    state.previewSide = null;
+    closeSheet();
+    saveState();
+    render();
+    toast("Đã tạo " + id);
+  }
+
+  function create8DeckShoe() {
+    const hands = gen8DeckShoe();
+    const id = "8B-" + String(state.shoes.length + 1).padStart(2, "0");
+    state.shoes.push({ id, hands });
+    state.activeShoeIdx = state.shoes.length - 1;
+    state.cursor = hands.length;
+    state.previewSide = null;
+    closeSheet();
+    saveState();
+    render();
+    toast(`Đã tạo ${id} (${hands.length} tay)`);
+  }
+
+  function pushHand(side) {
+    const sh = activeShoe();
+    sh.hands.push(side);
+    state.cursor = sh.hands.length;
+    state.previewSide = null;
+    saveState();
+    render();
+  }
+
+  function undoHand() {
+    const sh = activeShoe();
+    if (!sh.hands.length) return;
+    sh.hands.pop();
+    state.cursor = sh.hands.length;
+    state.previewSide = null;
+    saveState();
+    render();
+  }
+
+  function exportCsv() {
+    const sh = activeShoe();
+    const res = runCausal(sh.hands, state.settings);
+    const hdr = "hand_no,actual,prediction,status,tier,result,pct_B,pct_P,agree\n";
+    const rows = res.records.map(r =>
+      `${r.handNo},${r.actual},${r.side},${r.status},${r.tier},${r.res},${r.pctB},${r.pctP},${r.agreeCount}/${r.activeCount}`
+    ).join("\n");
+    const blob = new Blob(["\uFEFF" + hdr + rows], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `road-radar-v2.3-${sh.id}.csv`;
+    a.click();
+    toast("Đã xuất CSV");
+  }
+
+  /* ===== EVENT BINDINGS ===== */
+  document.getElementById("shoeSelectorBtn").addEventListener("click", openSheet);
+  document.getElementById("shClose").addEventListener("click", closeSheet);
+  document.getElementById("sheetBackdrop").addEventListener("click", (e) => { if (e.target.id === "sheetBackdrop") closeSheet(); });
+  document.getElementById("shNewBlank").addEventListener("click", createBlankShoe);
+  document.getElementById("shNew8Deck").addEventListener("click", create8DeckShoe);
+  document.getElementById("shImportCsv").addEventListener("click", () => { closeSheet(); document.getElementById("csvFileInput").click(); });
+
+  document.getElementById("bellBtn").addEventListener("click", () => {
+    state.settings.bellOn = !state.settings.bellOn;
+    if (state.settings.bellOn) playChime(880, 0.1);
+    saveState();
+    render();
+  });
+
+  document.getElementById("btnReturnLive").addEventListener("click", () => {
+    state.cursor = activeShoe().hands.length;
+    state.previewSide = null;
+    render();
+  });
+
+  document.getElementById("pvBtnB").addEventListener("click", () => {
+    state.previewSide = state.previewSide === "B" ? null : "B";
+    render();
+  });
+  document.getElementById("pvBtnP").addEventListener("click", () => {
+    state.previewSide = state.previewSide === "P" ? null : "P";
+    render();
+  });
+  document.getElementById("pvClearBtn").addEventListener("click", () => {
+    state.previewSide = null;
+    render();
+  });
+
+  document.querySelectorAll("[data-roadview]").forEach(b => {
+    b.addEventListener("click", () => { state.roadView = b.dataset.roadview; render(); });
+  });
+
+  document.getElementById("btnB").addEventListener("click", () => pushHand("B"));
+  document.getElementById("btnP").addEventListener("click", () => pushHand("P"));
+  document.getElementById("btnH").addEventListener("click", () => pushHand("H"));
+  document.getElementById("btnUndo").addEventListener("click", undoHand);
+
+  document.querySelectorAll(".nav-btn").forEach(b => {
+    b.addEventListener("click", () => { state.tab = b.dataset.tab; state.confirmDelArmed = false; render(); });
+  });
+
+  document.querySelectorAll("#logFilterBar .fpill").forEach(b => {
+    b.addEventListener("click", () => { state.logFilter = b.dataset.lf; render(); });
+  });
+
+  // Settings controls
+  document.getElementById("swWarmup").addEventListener("change", (e) => { state.settings.useWarmup = e.target.checked; saveState(); render(); });
+  document.getElementById("swTieGuard").addEventListener("change", (e) => { state.settings.useTieGuard = e.target.checked; saveState(); render(); });
+  document.getElementById("swSoftLock").addEventListener("change", (e) => { state.settings.useSoftLock = e.target.checked; saveState(); render(); });
+  document.getElementById("swBell").addEventListener("change", (e) => { state.settings.bellOn = e.target.checked; saveState(); render(); });
+  document.getElementById("btnTestBell").addEventListener("click", () => { playChime(880, 0.14); toast("Đã phát thử chuông báo"); });
+  document.getElementById("swHotOverride").addEventListener("change", (e) => { state.settings.allowHotOverride = e.target.checked; saveState(); render(); });
+  document.getElementById("swReverse").addEventListener("change", (e) => { state.settings.reverseMode = e.target.checked; saveState(); render(); });
+  document.getElementById("slTieGap").addEventListener("input", (e) => {
+    state.settings.tieGuardGap = parseFloat(e.target.value);
+    saveState();
+    render();
+  });
+
+  document.querySelectorAll("#segPreset .seg-btn").forEach(b => {
+    b.addEventListener("click", () => { state.settings.preset = b.dataset.preset; saveState(); render(); });
+  });
+  document.querySelectorAll("#segPA .seg-btn").forEach(b => {
+    b.addEventListener("click", () => { state.settings.paMode = b.dataset.pa; saveState(); render(); });
+  });
+
+  document.getElementById("actNewBlank").addEventListener("click", createBlankShoe);
+  document.getElementById("actNew8Deck").addEventListener("click", create8DeckShoe);
+  document.getElementById("actImportCsv").addEventListener("click", () => document.getElementById("csvFileInput").click());
+  document.getElementById("actExportCsv").addEventListener("click", exportCsv);
+
+  // 2-tap inline delete confirmation (no confirm()/alert())
+  let delTimer = null;
+  document.getElementById("actDeleteShoe").addEventListener("click", () => {
+    if (!state.confirmDelArmed) {
+      state.confirmDelArmed = true;
+      syncSettingsUI();
+      clearTimeout(delTimer);
+      delTimer = setTimeout(() => { state.confirmDelArmed = false; syncSettingsUI(); }, 3500);
+      return;
+    }
+    state.confirmDelArmed = false;
+    if (state.shoes.length <= 1) {
+      state.shoes[0].hands = [];
+      state.cursor = 0;
+      toast("Đã làm trống bàn");
+    } else {
+      state.shoes.splice(state.activeShoeIdx, 1);
+      state.activeShoeIdx = Math.max(0, Math.min(state.activeShoeIdx, state.shoes.length - 1));
+      state.cursor = activeShoe().hands.length;
+      toast("Đã xóa bàn");
+    }
+    state.previewSide = null;
+    saveState();
+    render();
+  });
+
+  document.getElementById("actResetDefaults").addEventListener("click", () => {
+    state.settings = defaultSettings();
+    buildWeightSliders();
+    saveState();
+    render();
+    toast("Đã khôi phục mặc định v2.3");
+  });
+
+  document.getElementById("csvFileInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "").trim();
+      const lines = text.split(/\r?\n/);
+      let hands = [];
+      if (lines.length === 1) {
+        hands = lines[0].split(/[\s,;|]+|(?=[BPHbphtT])/).map(normRes).filter(Boolean);
+      } else {
+        const hdr = lines[0].toLowerCase().split(/[,;\t]+/).map(s => s.trim());
+        const iRes = hdr.findIndex(h => h.includes("result") || h.includes("kq") || h.includes("winner") || h.includes("outcome") || h.includes("actual"));
+        const start = iRes >= 0 ? 1 : 0;
+        for (let i = start; i < lines.length; i++) {
+          const cols = lines[i].split(/[,;\t]+/).map(s => s.trim());
+          const val = normRes(iRes >= 0 ? cols[iRes] : cols[cols.length - 1]);
+          if (val) hands.push(val);
+        }
+      }
+      if (!hands.length) {
+        toast("Không tìm thấy B/P/H hợp lệ");
+      } else {
+        const name = file.name.replace(/\.(csv|txt)$/i, "").slice(0, 14) || ("CSV-" + (state.shoes.length + 1));
+        state.shoes.push({ id: name, hands });
+        state.activeShoeIdx = state.shoes.length - 1;
+        state.cursor = hands.length;
+        state.previewSide = null;
+        saveState();
+        render();
+        toast(`Đã nhập ${name} (${hands.length} tay)`);
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  // Init
+  buildWeightSliders();
+  render();
+})();
+</script>
+</body>
+</html>
